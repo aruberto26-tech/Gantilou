@@ -1154,6 +1154,38 @@
             updateCloud({ fixedHistory: val });
           };
 
+          const branches = useMemo(() => {
+            const list = cloudData?.branches;
+            return Array.isArray(list) && list.length > 0 ? list : INITIAL_BRANCHES;
+          }, [cloudData]);
+
+          const setBranches = (newVal) => {
+            const val = typeof newVal === 'function' ? newVal(branches) : newVal;
+            updateCloud({ branches: val });
+          };
+
+          const branchAccounts = useMemo(() => {
+            const list = cloudData?.branchAccounts;
+            return Array.isArray(list) && list.length > 0 ? list : INITIAL_BRANCH_ACCOUNTS;
+          }, [cloudData]);
+
+          const setBranchAccounts = (newVal) => {
+            const val = typeof newVal === 'function' ? newVal(branchAccounts) : newVal;
+            updateCloud({ branchAccounts: val });
+          };
+
+          const debtors = useMemo(() => {
+            const list = cloudData?.debtors;
+            return Array.isArray(list) ? list : INITIAL_DEBTORS;
+          }, [cloudData]);
+
+          const setDebtors = (newVal) => {
+            const val = typeof newVal === 'function' ? newVal(debtors) : newVal;
+            updateCloud({ debtors: val });
+          };
+
+          const [activeBranchId, setActiveBranchId] = useState(DEFAULT_BRANCH_ID);
+
           const [currentUserCi, setCurrentUserCiState] = useState(() => obtenerSesionClienteGuardada());
 
           const setCurrentUserCi = (ci) => {
@@ -1231,6 +1263,9 @@
                     coupons: INITIAL_COUPONS,
                     fixedExpenses: INITIAL_FIXED_EXPENSES,
                     fixedHistory: INITIAL_FIXED_HISTORY,
+                    branches: INITIAL_BRANCHES,
+                    branchAccounts: INITIAL_BRANCH_ACCOUNTS,
+                    debtors: INITIAL_DEBTORS,
                   };
                   setDoc(docRef, initial);
                   setCloudData(initial);
@@ -1278,6 +1313,9 @@
                 coupons: INITIAL_COUPONS,
                 fixedExpenses: INITIAL_FIXED_EXPENSES,
                 fixedHistory: INITIAL_FIXED_HISTORY,
+                    branches: INITIAL_BRANCHES,
+                    branchAccounts: INITIAL_BRANCH_ACCOUNTS,
+                    debtors: INITIAL_DEBTORS,
               };
               const newData = {
                 ...baseData,
@@ -1464,6 +1502,7 @@
 
             const newSale = {
               id: `ORD-${Math.floor(1000 + Math.random() * 9000)}`,
+              branchId: DEFAULT_BRANCH_ID,
               date: new Date().toISOString(),
               channel: 'ONLINE',
               status: 'PENDING',
@@ -1499,7 +1538,8 @@
             const updatedProducts = products.map((p) => {
               const bought = enrichedCart.find((i) => i.productId === p.id);
               if (!bought) return p;
-              return { ...p, stock: Math.max(0, round3(p.stock - bought.qty)) };
+              const curStock = getProductStockForBranch(p, DEFAULT_BRANCH_ID);
+              return setProductStockForBranch(p, DEFAULT_BRANCH_ID, curStock - bought.qty);
             });
 
             const nextCashbackBalance = Math.max(
